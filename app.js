@@ -376,6 +376,7 @@ function tick() {
   const f = get('film'), c = $('#clock'); if (c && f) { const s = elapsed(f), pre = f.run && Date.now() < f.at; c.textContent = pre ? Math.ceil((f.at - Date.now()) / 1000) : hms(s); $('#clockt').textContent = pre ? 'Finger on play' : f.run ? 'Both of you should be here' : f.base ? 'Paused' : 'Get the film ready at the very start'; }
   const d = new Date(), hh = $('#hh'), mh = $('#mh'); if (hh) { hh.setAttribute('transform', `rotate(${d.getHours() * 30 + d.getMinutes() / 2} 1720 284)`); mh.setAttribute('transform', `rotate(${d.getMinutes() * 6} 1720 284)`); }
   if (here() !== local.was) { local.was = here(); $('#who') && ($$('.dot')[1].className = 'dot ' + (local.was ? 'on' : '')); place(); }
+  const sv = $('#saved'); if (sv) { const m = { yes: 'Everything is saved online.', wait: 'Saved on this device, still going online.', none: 'Saved on your devices.' }[S.saved()]; if (sv.textContent !== m) sv.textContent = m; }
   holdUI();
 }
 function place() {
@@ -447,11 +448,12 @@ function onLive(type, d) {
   if (type === 'shot' && d.run === booth.run && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.img)) { booth.theirs[d.i] = d.img; strip(); }
 }
 function start() {
-  $('#app').innerHTML = bar() + `<main id="view"></main><footer><div class="wrap row sp"><span>31st Street has two residents, ${esc(people[0])} and ${esc(people[1])}.</span><button class="link" data-act="settings">Private link and settings</button></div></footer>`;
+  $('#app').innerHTML = bar() + `<main id="view"></main><footer><div class="wrap row sp"><span>31st Street has two residents, ${esc(people[0])} and ${esc(people[1])}. <span id="saved"></span></span><button class="link" data-act="settings">Private link and settings</button></div></footer>`;
   inkN = get('sk')?.n; S.on.change = onChange; S.on.live = onLive;
   let ot; S.on.status = ok => { clearTimeout(ot); if (ok) { $('#off').hidden = true; setTimeout(beat, 400); } else ot = setTimeout(() => $('#off').hidden = false, 8000); }; S.on.status(false);
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tzOf(me) !== tz) put('p:' + me, { ...get('p:' + me), tz });
-  S.connect(code, STREET.relays).catch(() => { $('#off').hidden = false; });
+  navigator.storage?.persist?.().catch(() => {});
+  S.connect(code, STREET.relays, STREET.supabase).catch(() => { $('#off').hidden = false; });
   setInterval(tick, 500); setInterval(beat, 18000);
   addEventListener('pagehide', () => S.live('bye', { who: me }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });

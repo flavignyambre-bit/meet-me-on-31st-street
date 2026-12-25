@@ -18,14 +18,21 @@ Keep the link somewhere safe. If every device forgets it, nobody can recover wha
 
 ## What is public and what is not
 
-The code, both first names and the built-in questions are public with the site. What you write is not in this repository. It is stored on your devices and passed between them, encrypted with your key (AES-256-GCM), through two free public MQTT relays listed in `config.js`. The relays can see that encrypted messages pass, their size and your IP addresses, but not what they say. They come with no guarantee of uptime. Your devices each keep a full copy and fill in whatever a relay loses, the next time you connect.
+The code, both first names and the built-in questions are public with the site. What you write is not in this repository. It is encrypted on your device with your key (AES-256-GCM), then kept in three places: on your device, on the other person's device, and in your own Supabase database once that is set up. Supabase and the public relays in `config.js` only ever see encrypted text, its size and your IP addresses.
+
+## Permanent storage
+
+1. In a free [Supabase](https://supabase.com) project, open the SQL editor, paste `supabase/setup.sql` and run it.
+2. Put the project URL and the **publishable** key in `config.js`. Both are safe to publish. Never put a secret key there.
+
+The foot of every page then says "Everything is saved online". Supabase pauses free projects after about a week with little use. Nothing is deleted: open the Supabase dashboard and press Resume (possible for a year). The site keeps working from your devices meanwhile and catches up afterwards.
 
 ## Make it yours
 
-- `config.js`: names and relays
+- `config.js`: names, database and relays
 - `content.js`: questions, dares, date ideas, window prompts. Add new lines at the end of a list so saved answers stay with their question.
 - `style.css`: colours are at the top
 
 To try it on your computer, run `python3 -m http.server` in this folder and open http://localhost:8000.
 
-Fonts: Bodoni Moda, Figtree and Pinyon Script (SIL Open Font License). Messaging: MQTT.js (MIT).
+Fonts: Bodoni Moda, Figtree and Pinyon Script (SIL Open Font License). Messaging: MQTT.js and supabase-js (MIT).

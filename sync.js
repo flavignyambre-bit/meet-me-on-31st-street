@@ -15,7 +15,7 @@ window.Sync = (() => {
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const sha = s => crypto.subtle.digest('SHA-256', enc.encode(s));
 
-  let state = store.get('state', {}), clients = [], seen = new Map(), key, room, code;
+  let state = store.get('state', {}), clients = [], cloud = null, filled = false, seen = new Map(), key, room, code;
   const recent = new Set();
   const on = { change() {}, live() {}, status() {} };
 
@@ -53,7 +53,7 @@ window.Sync = (() => {
     if (!key) return;
     const e = state[k], [topic, body] = await Promise.all([topicFor(k), seal({ k, ...e })]);
     for (const c of only ? [only] : clients) if (c.connected) {
-      c.publish(topic, body, { qos: 1, retain: true });
+      c.publish(topic, body, { qos: 1, retain: true, t: e.t });
       seen.get(c)[k] = e.t;
     }
   }
@@ -71,13 +71,13 @@ window.Sync = (() => {
   }
   const digest = () => Object.fromEntries(Object.entries(state).map(([k, e]) => [k, e.t]));
 
-  async function connect(c, relays) {
+  async function connect(c, relays, db) {
     code = c;
     key = await crypto.subtle.importKey('raw', await sha('31st|key|' + c), 'AES-GCM', false, ['encrypt', 'decrypt']);
     room = hex(await sha('31st|room|' + c)).slice(0, 32);
-    for (const url of relays) {
+    for (const url of [...(db?.url && db.key ? [db] : []), ...relays]) {
       let cl;
-      try { cl = mqtt.connect(url, { clientId: 'm31' + cid + Math.random().toString(36).slice(2, 6), reconnectPeriod: 5000, connectTimeout: 9000, keepalive: 40 }); }
+      try { cl = url === db ? cloud = Cloud.connect(db, room) : mqtt.connect(url, { clientId: 'm31' + cid + Math.random().toString(36).slice(2, 6), reconnectPeriod: 5000, connectTimeout: 9000, keepalive: 40 }); }
       catch { continue; }
       clients.push(cl); seen.set(cl, {});
       const report = () => on.status(clients.some(x => x.connected));
@@ -87,10 +87,10 @@ window.Sync = (() => {
           if (err) return;
           live('hello', { have: digest() });
           // Give the relay a moment to replay, then fill in whatever it lost.
-          setTimeout(() => { const s = seen.get(cl); for (const k in state) if (!(s[k] >= state[k].t)) push(k, cl); }, 3500);
+          setTimeout(() => { const s = seen.get(cl); for (const k in state) if (!(s[k] >= state[k].t)) push(k, cl); if (cl === cloud) setTimeout(() => filled = true, 500); }, 3500);
         });
       });
-      cl.on('close', report); cl.on('error', () => {});
+      cl.on('close', report); cl.on('saved', report); cl.on('live', () => live('hello', { have: digest() })); cl.on('error', () => {});
       cl.on('message', async (topic, buf) => {
         let m; try { m = await open(buf); } catch { return; }
         if (topic.endsWith('/l')) {
@@ -104,5 +104,5 @@ window.Sync = (() => {
       });
     }
   }
-  return { store, on, set, get, list, live, connect, newCode, cleanCode, entry: k => state[k], online: () => clients.some(c => c.connected), del: (k, by) => set(k, null, by) };
+  return { store, on, set, get, list, live, connect, newCode, cleanCode, entry: k => state[k], saved: () => !cloud ? 'none' : cloud.connected && filled && !cloud.pending() ? 'yes' : 'wait', online: () => clients.some(c => c.connected), del: (k, by) => set(k, null, by) };
 })();
