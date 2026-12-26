@@ -1,6 +1,6 @@
-// Two real-time games for two: Dinner Rush (a shared kitchen) and All the Way Up
-// (a climb to the wedding). Each player moves their own character. In the
-// kitchen one screen keeps the pots, orders and score for both.
+// Two real-time games for two: Dinner Rush, a shared kitchen, and All the Way Up,
+// which lives in climb.js. Each player moves their own character. In the kitchen
+// one screen keeps the pots, orders and score for both.
 window.Play = X => {
 const { S, get, put, esc, people, hearts, $ } = X, me = () => X.me(), you = () => X.you();
 const G = {}, A = {}, keys = {}, KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', a: 'l', d: 'r', w: 'u', s: 'd', q: 'l', z: 'u', ' ': 'a', e: 'a', Enter: 'a' };
@@ -10,7 +10,7 @@ const playing = () => X.room() === 'arcade' && (X.local.game === 'kitchen' || X.
 addEventListener('keydown', e => { const k = KEY[e.key]; if (!k || !playing() || e.metaKey || e.ctrlKey || /INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY/.test(document.activeElement?.tagName) && e.key === 'Enter' || /INPUT|TEXTAREA/.test(document.activeElement?.tagName) || $('#dlg').open) return; e.preventDefault(); if (!e.repeat) press(k); });
 addEventListener('keyup', e => { const k = KEY[e.key]; if (k) keys[k] = 0; });
 addEventListener('blur', () => Object.keys(keys).forEach(k => keys[k] = 0));
-const press = k => { keys[k] = 1; if (X.local.game === 'kitchen' && k === 'a') use(); if (X.local.game === 'climb' && (k === 'a' || k === 'u')) c.want = performance.now(); };
+const press = k => { keys[k] = 1; if (X.local.game === 'kitchen' && k === 'a') use(); if (X.local.game === 'climb' && (k === 'a' || k === 'u')) climb.jump(); };
 const pad = (up, act) => `<div class="gpad" data-keep="gpad${act}"><div>${[['l', '◀', 'Left'], ...(up ? [['u', '▲', 'Up'], ['d', '▼', 'Down']] : []), ['r', '▶', 'Right']].map(([k, s, n]) => `<button data-k="${k}" aria-label="${n}">${s}</button>`).join('')}</div><button class="big" data-k="a">${act}</button></div>`;
 document.addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-k]'); if (!b) return; e.preventDefault(); const k = b.dataset.k; press(k); const off = () => { keys[k] = 0; removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
 
@@ -24,7 +24,6 @@ function person(x, cx, cy, i, dir, step, k = 1, hat) {
   x.fillStyle = '#d99a80'; x.beginPath(); x.arc(0, -72, 10.5, 0, 7); x.fill(); x.fillStyle = '#3d0413'; x.beginPath(); x.arc(-1, -74, 11, Math.PI, 0.1); x.quadraticCurveTo(0, -80, -12, -71); x.fill();
   x.fillStyle = '#ff3b57'; x.beginPath(); x.roundRect(-10, -62, 20, 6, 3); x.fill();
   if (hat === 'chef') { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-9, -90, 18, 10, 2); x.arc(-7, -92, 7, 0, 7); x.arc(7, -92, 7, 0, 7); x.arc(0, -96, 8, 0, 7); x.fill(); }
-  if (hat === 'crown') for (let a = 0; a < 5; a++) { x.fillStyle = a % 2 ? '#fff' : '#ff6b7d'; x.beginPath(); x.arc(-9 + a * 4.5, -82 - Math.sin(a / 4 * Math.PI) * 3, 3.4, 0, 7); x.fill(); }
   x.restore();
 }
 const tag = (x, t, cx, cy) => { x.font = '650 15px Figtree, sans-serif'; x.textAlign = 'center'; const w = x.measureText(t).width + 14; x.fillStyle = '#3d0413cc'; x.beginPath(); x.roundRect(cx - w / 2, cy - 11, w, 21, 10); x.fill(); x.fillStyle = '#fff'; x.fillText(t, cx, cy + 5); };
@@ -119,69 +118,19 @@ function kloop(x, dt) {
   if (o && o.dataset.h !== h) { o.dataset.h = h; o.innerHTML = h; o.hidden = !h; }
 }
 
-/* ---------- All the Way Up ---------- */
-const VW = 720, VH = 640, SH = 620;
-// x, height, width, kind: m moves, s springs, c crumbles, b blinks, p heart pad, g held up by a pad
-const ST = [
-  ['The first message', '💬', '#8e0f2b', [[80, 105, 180], [330, 205, 170], [530, 305, 150], [280, 405, 170], [60, 510, 180]]],
-  ['The first date', '🥂', '#a01835', [[260, 105, 200], [520, 205, 150], [240, 310, 140, 'm', 110], [60, 415, 150], [330, 515, 180]]],
-  ['The first kiss', '💋', '#c4203a', [[60, 100, 170], [290, 190, 110, 's'], [500, 300, 150], [240, 415, 180], [470, 515, 170]]],
-  ['Meeting the friends', '🎉', '#d8455c', [[300, 105, 150, 'c'], [110, 205, 140, 'c'], [340, 305, 140, 'c'], [550, 405, 140, 'c'], [300, 510, 180]]],
-  ['The distance', '✈️', '#4a2a55', [[40, 105, 170, 'p'], [510, 105, 170, 'p'], [270, 215, 180, 'g'], [60, 320, 140, 'm', 50], [520, 325, 140], [290, 425, 150], [80, 520, 180]]],
-  ['The reunion', '🧳', '#e4576c', [[300, 100, 120, 's'], [70, 320, 170], [480, 320, 170], [300, 420, 130, 'm', 130], [110, 520, 180]]],
-  ['Moving in', '🏠', '#ee7a80', [[80, 105, 160], [300, 205, 140, 'b', 0], [520, 305, 140, 'b', 1], [300, 405, 140, 'b', 0], [80, 510, 180]]],
-  ['The proposal', '💍', '#f4989a', [[280, 100, 160, 'p'], [60, 205, 160, 'g'], [500, 205, 160, 'g'], [290, 310, 150, 'c'], [90, 415, 140, 'm', 60], [380, 510, 190]]],
-  ['The last steps', '💐', '#f8b4b0', [[60, 100, 170], [290, 200, 150, 'm', 100], [540, 305, 140, 'c'], [300, 405, 140, 'b', 0], [80, 510, 180]]]];
-const c = { p: null, q: null, cam: 0, want: -1e9, falls: {}, fly: [] };
-const lvl = () => Math.min(9, get('climb')?.s || 0), pairUp = () => together('climb');
-const px = (t, now) => t[3] === 'm' ? t[0] + Math.sin(now / 1100) * t[4] : t[0];
-const onPad = (q, s, now) => q && ST[s] && ST[s][3].some(t => (t[3] === 'p' || t[3] === 'g') && q.ground && Math.abs(q.y - (s * SH + t[1])) < 6 && q.x > px(t, now) - 14 && q.x < t[0] + t[2] + 14);
-const solid = (s, i, now) => { const t = ST[s][3][i]; if (s > lvl()) return false; if (t[3] === 'c') { const f = c.falls[s + ':' + i]; return !f || now - f < 600 || now - f > 2800; } if (t[3] === 'b') return (now / 1000 + t[4] * 1.7) % 3.4 < 2.3; if (t[3] === 'g') return !pairUp() || onPad(c.p, s, now) || onPad(c.q, s, now); return true; };
-G.climb = () => { const w = get('cw', 0); return `<div class="card stack"><div class="stage tall" data-keep="climb"><canvas id="cv" data-g="climb" width="720" height="640" role="img" aria-label="The climb"></canvas><div class="over" id="ko" hidden></div></div>${pad(false, 'Jump')}<p>Arrow keys to run, up or space to jump. At every landing you wait for each other, and your place is saved. ${pairUp() ? `${esc(you())} is climbing with you.` : `${esc(you())} is not here yet. You can climb ahead, but nobody gets married alone.`}${w ? ` Weddings so far: ${+w}.` : ''}</p><div><button class="link" data-act="climb0">Start again from the first message</button></div></div>`; };
-A.climb0 = () => { put('climb', { s: 0, id: Date.now() }); c.p = null; };
-function cloop(x, dt) {
-  const now = Date.now(), L = lvl(); dt = Math.min(dt, .034); const id = get('climb')?.id || 0; if (!c.p || c.id !== id) { c.id = id; c.p = { x: people.indexOf(me()) ? 420 : 300, y: L * SH, vx: 0, vy: 0, ground: 1, dir: 1, step: 0 }; c.cam = L * SH - 90; }
-  const p = c.p, v = (keys.r || 0) - (keys.l || 0); if (v) p.dir = v; p.vx += (v * 300 - p.vx) * Math.min(1, dt * (p.ground ? 16 : 9)); p.x = Math.max(16, Math.min(VW - 16, p.x + p.vx * dt)); p.step += Math.abs(p.vx) * dt * .05;
-  if (p.ground) p.last = now; if (performance.now() - c.want < 130 && now - (p.last || 0) < 110) { p.vy = 830; p.ground = 0; p.last = 0; c.want = -1e9; }
-  if (p.vy > 300 && !p.spr && !keys.u && !keys.a) p.vy -= 2600 * dt; // short tap, short hop
-  p.vy -= 2100 * dt; const y0 = p.y; p.y += p.vy * dt; p.ground = 0; if (p.vy <= 0) {
-    p.spr = 0; const s0 = Math.max(0, Math.floor((p.y - 2) / SH));
-    for (const s of [s0, s0 + 1]) { const f = s * SH; if (y0 >= f - 1 && p.y <= f) { p.y = f; p.vy = 0; p.ground = 1; } if (s < 9) ST[s][3].forEach((t, i) => { const h = f + t[1], a = px(t, now); if (y0 >= h - 1 && p.y <= h && p.x > a - 12 && p.x < a + t[2] + 12 && solid(s, i, now)) { p.y = h; p.vy = 0; p.ground = 1; if (t[3] === 's') { p.vy = 1130; p.ground = 0; p.spr = 1; } if (t[3] === 'm') p.x += Math.cos(now / 1100) * t[4] * dt * 1000 / 1100; if (t[3] === 'c' && !(now - c.falls[s + ':' + i] < 2800)) { c.falls[s + ':' + i] = now; if (pairUp()) send('cf', { i: s + ':' + i }); } } }); }
-  }
-  const q = c.q, qin = q && pairUp(); if (qin) { q.x += (q.tx - q.x) * Math.min(1, dt * 14); q.y += (q.ty - q.y) * Math.min(1, dt * 14); q.step += q.m ? dt * 14 : 0; }
-  // A landing opens the next stage once you are both on it.
-  const up = z => z && z.ground && z.y >= (L + 1) * SH - 4; if (L < 9 && up(p) && (qin ? up({ ...q, y: q.ty }) : L < 8) && (!qin || me() === people[0]) && c.opened !== id + ':' + L) { c.opened = id + ':' + L; put('climb', { s: L + 1, id }); if (L === 8) put('cw', get('cw', 0) + 1); }
-  if (c.lv !== L) { if (c.lv != null && L > c.lv) { hearts(L === 9 ? 40 : 8); } c.lv = L; }
-  if (pairUp() && (performance.now() - (c.ps || 0) > (Math.abs(p.vx) > 8 || !p.ground ? 85 : 700) || c.gr !== p.ground)) { c.ps = performance.now(); c.gr = p.ground; send('cp', { x: Math.round(p.x), y: Math.round(p.y), d: p.dir, g: p.ground, m: Math.abs(p.vx) > 20 ? 1 : 0 }); }
-  c.cam += (p.y - 210 - c.cam) * Math.min(1, dt * 5); c.cam = Math.max(-90, c.cam); const Y = y => VH - (y - c.cam);
-  const s = Math.max(0, Math.min(8, Math.floor((c.cam + 260) / SH))), g = x.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, ST[Math.min(8, s + 1)][2]); g.addColorStop(1, ST[s][2]); x.fillStyle = g; x.fillRect(0, 0, VW, VH);
-  for (let i = 0; i < 22; i++) { const yy = ((i * 137 - c.cam * .35) % 700 + 700) % 700; x.fillStyle = s === 4 ? '#ffffffaa' : '#ffffff2e'; x.beginPath(); x.arc((i * 191) % VW, VH - yy + 30, s === 4 ? 2 : 5 + i % 4 * 3, 0, 7); x.fill(); }
-  for (let n = 0; n <= 9; n++) {
-    const y = Y(n * SH); if (y < -80 || y > VH + 700) continue; x.fillStyle = '#3d0413'; x.fillRect(0, y, VW, 26); x.fillStyle = '#ffd0d0'; x.fillRect(0, y, VW, 7);
-    if (n < 9) { x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = 'italic 500 34px Bodoni, Georgia, serif'; x.fillText(ST[n][0], VW / 2, y - 152); em(x, ST[n][1], VW / 2, y - 34, 50); }
-    else { x.strokeStyle = '#fff'; x.lineWidth = 12; x.beginPath(); x.moveTo(250, y); x.lineTo(250, y - 120); x.arc(360, y - 120, 110, Math.PI, 0); x.lineTo(470, y); x.stroke(); for (let a = 0; a < 15; a++) { const t = Math.PI + a / 14 * Math.PI; x.fillStyle = ['#d3132f', '#ff8a98', '#fff'][a % 3]; x.beginPath(); x.arc(360 + Math.cos(t) * 110, y - 120 + Math.sin(t) * 110, 13, 0, 7); x.fill(); } em(x, '💒', 120, y - 40, 74); em(x, '🎂', 590, y - 34, 62); }
-  }
-  for (let n = Math.max(0, s - 1); n <= Math.min(8, s + 1); n++) ST[n][3].forEach((t, i) => {
-    const y = Y(n * SH + t[1]), a = px(t, now), on = solid(n, i, now); if (y < -30 || y > VH + 30) return; x.globalAlpha = on ? 1 : n > L ? .16 : .25; const f = c.falls[n + ':' + i], shake = t[3] === 'c' && f && now - f < 600 ? Math.sin(now / 20) * 3 : 0;
-    x.fillStyle = { c: '#e0b07a', b: '#cfa8e0', p: '#ff3b57', g: '#ffd84d', s: '#ff8a98' }[t[3]] || '#fff'; x.beginPath(); x.roundRect(a + shake, y, t[2], 17, 8); x.fill(); x.fillStyle = '#3d041322'; x.beginPath(); x.roundRect(a + shake, y + 10, t[2], 7, 4); x.fill();
-    if (t[3] === 'p') em(x, '❤️', a + t[2] / 2, y + 8, 22); if (t[3] === 's') { x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); for (let j = 0; j < 7; j++) x.lineTo(a + 24 + j * (t[2] - 48) / 6, y - (j % 2 ? 9 : 0)); x.stroke(); } x.globalAlpha = 1;
-  });
-  const end = L === 9; if (qin) { person(x, q.x, Y(q.y), people.indexOf(you()), q.d, q.m ? q.step : 0, .95, end && 'crown'); tag(x, you(), q.x, Y(q.y) - 104); } person(x, p.x, Y(p.y), people.indexOf(me()), p.dir, Math.abs(p.vx) > 20 && p.ground ? p.step * 3 : 0, .95, end && 'crown'); tag(x, me(), p.x, Y(p.y) - 104);
-  x.fillStyle = '#ffffff33'; x.fillRect(VW - 18, 20, 6, VH - 40); for (const [z, i] of [[qin && q, people.indexOf(you())], [p, people.indexOf(me())]]) if (z) { x.fillStyle = i ? '#2a0210' : '#fff'; x.beginPath(); x.arc(VW - 15, VH - 20 - (VH - 40) * z.y / (9 * SH), 8, 0, 7); x.fill(); x.strokeStyle = '#ff3b57'; x.lineWidth = 3; x.stroke(); }
-  if (!end && up(p)) { x.textAlign = 'center'; tag(x, L === 8 && !qin ? `The wedding waits for ${you()}` : `Waiting for ${you()} to catch up`, VW / 2, 34); }
-  if (end) { for (let i = 0; i < 40; i++) { x.fillStyle = ['#fff', '#ff6b7d', '#ffd84d', '#d3132f'][i % 4]; x.save(); x.translate((i * 97 + Math.sin(now / 700 + i) * 20) % VW, (now / 9 + i * 71) % VH); x.rotate(now / 400 + i); x.fillRect(-5, -3, 10, 6); x.restore(); } x.fillStyle = '#8e0f22'; x.textAlign = 'center'; x.font = 'italic 500 46px Bodoni, Georgia, serif'; x.fillText('Just married', VW / 2, 74); x.font = '500 20px Figtree, sans-serif'; x.fillText('on 31st Street', VW / 2, 104); }
-}
+/* ---------- All the Way Up: climb.js ---------- */
+const climb = window.Climb({ X, keys, pad, person, em, send }); G.climb = climb.G; A.climb0 = climb.restart;
 
 /* ---------- shared loop ---------- */
 let raf, lastT = 0;
-function loop(t) { const v = $('#cv'); if (!v) { raf = null; return; } const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; if (!v._x) v._x = v.getContext('2d'); (v.dataset.g === 'kitchen' ? kloop : cloop)(v._x, dt); raf = requestAnimationFrame(loop); }
+function loop(t) { const v = $('#cv'); if (!v) { raf = null; return; } const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t; if (!v._x) v._x = v.getContext('2d'); (v.dataset.g === 'kitchen' ? kloop : climb.loop)(v._x, dt); raf = requestAnimationFrame(loop); }
 const bind = () => { const cv = $('#cv'); if (cv && !cv._b) { cv._b = 1; cv.parentNode.scrollIntoView({ block: 'center' }); } if (cv && !raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
 function live(type, d) {
   if (d.who !== you()) return;
   if (type === 'kst' && !host()) { k.heard = performance.now(); const n = !k.st || k.st.id !== d.st.id; k.st = d.st; if (n || k.got !== d.st.id) place(); }
   if (type === 'kp') { k.heard = performance.now(); const q = k.pos[d.who] ||= home(1); Object.assign(q, { tx: d.x, ty: d.y, dx: d.dx, dy: d.dy, moving: d.m }); }
   if (type === 'ka' && host()) act(d.who, d.i); if (type === 'kstart' && host()) kstart();
-  if (type === 'cp') { c.q ||= { x: d.x, y: d.y, step: 0 }; if (Math.abs(c.q.y - d.y) > 500) Object.assign(c.q, { x: d.x, y: d.y }); Object.assign(c.q, { tx: d.x, ty: d.y, d: d.d, ground: d.g, m: d.m }); } if (type === 'cf') c.falls[d.i] = Date.now();
+  climb.live(type, d);
 }
-return { G, A, bind, live, _: { k, c, act, keys, MAP, ST } };
+return { G, A, bind, live, _: { k, c: climb.c, climb, act, keys, MAP } };
 };

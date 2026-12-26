@@ -34,7 +34,8 @@ The foot of every page then says "Everything is saved online". Supabase pauses f
 - `garden.js`: flowers, plants and pots
 - `decor.js`: furniture, styles and colours for Maison 31
 - `more.js`: date sets, mailbox, florist, Maison 31, Pairs and La Marmotte
-- `play.js`: Dinner Rush and All the Way Up
+- `play.js`: Dinner Rush
+- `climb.js`: All the Way Up. The eleven levels and the texts on the platforms are at the top
 - `style.css`: colours are at the top
 
 To try it on your computer, run `python3 -m http.server` in this folder and open http://localhost:8000.
