@@ -64,10 +64,12 @@ window.Sync = (() => {
   const get = (k, d = null) => state[k]?.v ?? d;
   const list = p => Object.keys(state).filter(k => k.startsWith(p) && state[k].v != null).map(k => ({ k, id: k.slice(p.length), t: state[k].t, by: state[k].by, v: state[k].v }));
 
-  async function live(type, data = {}) {
+  // fast: many small messages a second (games, walking). Only our own database
+  // connection carries those when it is up, to go easy on the public relays.
+  async function live(type, data = {}, fast) {
     if (!key) return;
     const body = await seal({ id: cid + Math.random().toString(36).slice(2), cid, type, data });
-    clients.forEach(c => c.connected && c.publish(`m31/${room}/l`, body, { qos: 0 }));
+    (fast && cloud?.joined ? [cloud] : clients).forEach(c => c.connected && c.publish(`m31/${room}/l`, body, { qos: 0 }));
   }
   const digest = () => Object.fromEntries(Object.entries(state).map(([k, e]) => [k, e.t]));
 

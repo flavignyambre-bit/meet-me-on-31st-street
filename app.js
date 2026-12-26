@@ -39,7 +39,7 @@ function duo(id, hint = 'Write your answer') {
   return `<div class="g2" style="gap:12px"><div class="ans"><b>You</b>${esc(m)}</div>${t != null ? `<div class="ans"><b>${Y}</b>${esc(t)}</div>` : `<div class="ans sealed"><b>${Y}</b>Sealed until they answer</div>`}</div><button class="link" data-act="unanswer" data-arg="${esc(id)}">Change my answer</button>`;
 }
 const FLAT = Object.entries(C.decks).filter(([k]) => k !== 'dark').flatMap(([k, d]) => d.items.map((q, i) => [k + ':' + i, q]));
-const today = () => FLAT[(Math.floor(Date.now() / 864e5) * 7) % FLAT.length];
+const today = () => FLAT[(Math.floor(Date.now() / 864e5) * (FLAT.length % 7 ? 7 : 11)) % FLAT.length];
 const qText = id => { const [d, i] = id.split(':'); return d === 'c' ? get('cq:' + i)?.q : C.decks[d]?.items[i]; };
 const waitingQ = () => list('a:').filter(e => e.id.endsWith(':' + you)).map(e => e.id.slice(0, -you.length - 1)).filter(id => qText(id) && get(`a:${id}:${me}`) == null);
 
@@ -54,7 +54,7 @@ function bloom(k, x, y, s = 1) {
     poppy: `${P(4, 14, 13, 9, c)}<circle r="6" fill="#3d0413"/><circle r="2.4" fill="#ffb3bd"/>`,
     lavender: Array.from({ length: 6 }, (_, i) => `<ellipse cx="${i % 2 ? 5 : -5}" cy="${14 - i * 8}" rx="6" ry="6" fill="${i % 2 ? c : '#9a6bb3'}"/>`).join('') + `<ellipse cy="-34" rx="4.5" ry="6" fill="${c}"/>`
   };
-  return `<g transform="translate(${x} ${y}) scale(${s})">${G[k]}</g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${G[k] || Garden.blooms[k]?.(c) || ''}</g>`;
 }
 function bouquet(stems) {
   const pos = [[165, 82], [112, 100], [218, 100], [138, 146], [192, 146], [72, 144], [258, 144], [165, 182], [165, 34]];
@@ -73,21 +73,16 @@ function together() {
   const [y, m, d] = s.split('-').map(Number), n = new Date(); let mo = (n.getFullYear() - y) * 12 + n.getMonth() + 1 - m; if (n.getDate() < d) mo--;
   return { mo, days: Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(y, m - 1, d)) / 864e5) };
 }
-const DIR = [['home31', 'Number 31', '31 windows, 31 little notes. Fill yours, open theirs.'], ['cafe', 'Café Trente et Un', 'Questions with sealed answers, from easy to after dark.'], ['arcade', 'The Arcade', 'Seven games for two, live or in your own time.'], ['bureau', 'Bureau of Good Ideas', 'Say yes or no to date ideas. Matches light up.'], ['station', 'The Station', 'Plan dates in both your time zones and count down.'], ['cinema', 'The Cinema', 'Press play at the same second and react together.'], ['booth', 'The Photo Booth', 'Two cameras, one strip.'], ['florist', 'The Florist', 'Tie a bouquet and leave it at their door.'], ['post', 'The Post Office', 'Letters for now, for later, or for when they need it.']];
+const DIR = [['tonight', 'Tonight’s set', 'A fresh mix of questions, picks and dares for each date.'], ['mailbox', 'Your mailbox', 'Where everything you send each other arrives.'], ['home31', 'Number 31', '31 windows, 31 little notes. Fill yours, open theirs.'], ['cafe', 'Café Trente et Un', 'Questions with sealed answers, from easy to after dark.'], ['arcade', 'The Arcade', 'Eleven games for two, from cards to a shared kitchen.'], ['bureau', 'Bureau of Good Ideas', 'Say yes or no to date ideas. Matches light up.'], ['station', 'The Station', 'Plan dates in both your time zones and count down.'], ['maison', 'Maison 31', 'Furnish your future home. You both have to approve.'], ['cinema', 'The Cinema', 'Press play at the same second and react together.'], ['booth', 'The Photo Booth', 'Two cameras, one strip.'], ['florist', 'The Florist', 'Bouquets, cactus and potted plants.'], ['post', 'The Post Office', 'Letters for now, for later, or for when they need it.']];
 
 const R = {};
 R.home = () => {
-  const L = lit(), tg = together(), nx = upcoming()[0], [qid, q] = today(), items = [];
-  const nl = list('l:').filter(e => e.v.to === me && !get('lo:' + e.id) && ready(e.v)).length; if (nl) items.push(['post', nl === 1 ? 'A letter is waiting for you' : `${nl} letters are waiting for you`]);
-  const bq = list('bq:').filter(e => e.v.to === me && !get('bo:' + e.id)); if (bq.length) items.push(['florist', `${you} left flowers at your door`]);
-  const wn = L.filter((_, i) => get(`w:${you}:${i}`) && !get(`wo:${you}:${i}`)).length; if (wn) items.push(['home31', `${wn} lit ${wn === 1 ? 'window' : 'windows'} to open`]);
-  const dn = upcoming().filter(d => !d.v.ok?.[me]).length; if (dn) items.push(['station', dn === 1 ? 'A date needs your answer' : `${dn} dates need your answer`]);
-  const wq = waitingQ().length; if (wq) items.push(['cafe', `${wq} sealed ${wq === 1 ? 'answer' : 'answers'} at the café`]);
-  return `<section class="hero"><div class="ttl"><div class="wrap"><h1>Meet me on 31st Street</h1></div></div><div class="scene" data-keep="scene${L.join('')}">${Street.svg(people.map(esc), L)}</div></section>
+  const L = lit(), tg = together(), nx = upcoming()[0], [qid, q] = today(), mail = M.inbox().filter(i => !i.read && !i.locked);
+  return `<section class="hero"><div class="ttl"><div class="wrap"><h1>Meet me on 31st Street</h1></div></div><div class="scene" data-keep="scene${L.join('')}">${Street.svg(people.map(esc), L)}</div>${walkbar()}</section>
 <section class="tonight"><div class="wrap g2">
 <div class="stack"><div class="card d stack"><h2>${nx ? esc(nx.v.what) : 'No date on the board yet'}</h2>${nx ? count(nx.v.at) + `<p class="muted">${esc(when(nx.v.at))} for you${tzOf(you) ? `, ${esc(when(nx.v.at, tzOf(you)))} for ${esc(you)}` : ''}</p>` : `<p>Pick an idea at the Bureau, or put an evening on the departures board.</p>`}<div class="row"><a class="btn w" href="#/station">${nx ? 'See the plan' : 'Plan a date'}</a>${safeUrl(get('call')) ? `<a class="btn o" target="_blank" rel="noopener noreferrer" href="${esc(safeUrl(get('call')))}">Open our call</a>` : ''}</div></div>
-<div class="card b stack"><h2>On your doorstep</h2>${items.length ? `<ul class="list">${items.map(([r, t]) => `<li><span>${esc(t)}</span><a class="btn s" href="#/${r}">Open</a></li>`).join('')}</ul>` : `<p>All quiet. Leave something at ${esc(you)}’s door: <a href="#/florist">flowers</a>, <a href="#/post">a letter</a> or <a href="#/home31">a lit window</a>.</p>`}</div></div>
-<div class="stack"><div class="card stack"><p class="muted">Question of the day</p><p class="q">${esc(q)}</p>${duo(qid)}</div></div></div>
+<div class="card b stack"><h2>Your mailbox</h2>${mail.length ? `<ul class="mails">${mail.slice(0, 4).map(M.mailRow).join('')}</ul><div><a class="btn s" href="#/mailbox">Open the mailbox${mail.length > 4 ? ` (${mail.length} new)` : ''}</a></div>` : `<p>All quiet. Send ${esc(you)} something: <a href="#/florist">flowers</a>, <a href="#/post">a letter</a> or <a href="#/home31">a lit window</a>.</p>`}</div></div>
+<div class="stack"><div class="card stack"><p class="muted">Question of the day</p><p class="q">${esc(q)}</p>${duo(qid)}</div><div class="card d stack"><h2>Tonight’s set</h2><p>A fresh mix of questions, quick picks and dares, so no two dates are the same.</p><div><a class="btn w" href="#/tonight">${get('curset') && get('set:' + get('curset')) ? 'Carry on with your set' : 'Deal one'}</a></div></div></div></div>
 <div class="wrap" style="padding-top:clamp(36px,5vw,64px)"><div class="g2" style="align-items:center"><div class="hands" data-keep="hold"><button class="hold" id="hold" aria-label="Press and hold to hold hands">${HEART()}</button><p id="holdt" aria-live="polite">Press and hold</p></div><div class="stack"><h2>Hold my hand for a second</h2><p>Press and hold the heart. When you are both holding it at the same moment, you will know.${get('hh') ? ` You have held hands ${get('hh')} ${get('hh') === 1 ? 'time' : 'times'} here.` : ''}</p>${tg ? `<div class="count"><div><b>${tg.mo}</b>months together</div><div><b>${tg.days}</b>days in all</div></div>` : `<p><button class="btn w s" data-act="settings">Add the day you got together</button></p>`}</div></div></div></section>
 <section class="dir"><div class="wrap"><h2 style="margin-bottom:20px">Every door on the street</h2><ul class="g3" style="column-gap:32px;row-gap:0">${DIR.map(([k, t, d]) => `<li><a href="#/${k}"><h3>${t}</h3><p>${d}</p></a></li>`).join('')}</ul></div></section>`;
 };
@@ -106,13 +101,13 @@ R.cafe = () => {
   const i = D.length ? ((cur.i % D.length) + D.length) % D.length : 0, w = waitingQ();
   return `<div class="wrap">${head('Café Trente et Un', 'Take a table and a question. You both see the same card, and answers stay sealed until you have each written one.')}
 <div class="chips" style="margin-bottom:16px">${[...Object.entries(C.decks).map(([k, d]) => [k, d.name]), ['c', 'Our own']].map(([k, n]) => `<button class="chip" aria-pressed="${cur.d === k}" data-act="deck" data-arg="${k}">${n}</button>`).join('')}</div>
-<div class="card stack" style="gap:24px">${D.length ? `<p class="q">${esc(D[i][1])}</p>${duo(D[i][0])}<div class="row sp"><button class="btn s o" data-act="card" data-arg="${i - 1 + D.length}">Previous</button><span class="muted">Card ${i + 1} of ${D.length}</span><button class="btn s" data-act="card" data-arg="${i + 1}">Next card</button></div>` : `<p class="q">Your own deck is empty. Write the first question below.</p>`}</div>
+<div class="card stack" style="gap:24px">${D.length ? `<p class="q">${esc(D[i][1])}</p>${duo(D[i][0])}<div class="row sp"><button class="btn s o" data-act="card" data-arg="${i - 1 + D.length}">Previous</button><span class="muted">Card ${i + 1} of ${D.length}, ${D.filter(x => M.both(x[0])).length} answered together</span><button class="btn s" data-act="card" data-arg="${M.nextFresh(i, D.length, n => D[n][0])}">Next card</button></div>` : `<p class="q">Your own deck is empty. Write the first question below.</p>`}</div>
 <div class="g2" style="margin-top:20px"><form class="card b stack" data-form="ownq"><h2>Write a question</h2><label for="ownq">Something you have always wanted to ask</label><input id="ownq" name="x" required maxlength="240"><div><button class="btn">Add to our deck</button></div></form>
 <div class="card d stack"><h2>Waiting for you</h2>${w.length ? `<ul class="stack">${w.slice(0, 6).map(id => `<li class="row sp" style="flex-wrap:nowrap"><span>${esc(qText(id))}</span><button class="btn w s" data-act="jump" data-arg="${esc(id)}">Answer</button></li>`).join('')}</ul>` : `<p>Nothing sealed right now. When ${esc(you)} answers a card you have not, it lands here.</p>`}</div></div></div>`;
 };
 
 /* ---------- arcade ---------- */
-const GAMES = [['four', 'Four Hearts', 'Line up four before they do.'], ['sketch', 'Sketch and Guess', 'One draws, the other shouts words.'], ['meld', 'Mind Meld', 'Two words become one. How fast can you meet?'], ['word', 'Secret Word', 'Hide a word for each other. Six tries.'], ['tt', 'This or That', 'Thirty-one quick picks. How alike are you?'], ['know', 'How Well Do You Know Me', 'They answer, you guess, they judge.'], ['tod', 'Truth or Dare', 'Spin the bottle. No hiding.']];
+const GAMES = [['four', 'Four Hearts', 'Line up four before they do.'], ['sketch', 'Sketch and Guess', 'One draws, the other shouts words.'], ['meld', 'Mind Meld', 'Two words become one. How fast can you meet?'], ['word', 'Secret Word', 'Hide a word for each other. Eight tries.'], ['tt', 'This or That', 'Quick picks. How alike are you?'], ['know', 'How Well Do You Know Me', 'They answer, you guess, they judge.'], ['tod', 'Truth or Dare', 'Spin the bottle. No hiding.'], ['pairs', 'Pairs', 'A memory game made from your own answers.'], ['marmotte', 'La Marmotte', 'Four sleeping cards. Remember them, swap them, stay low.'], ['kitchen', 'Dinner Rush', 'One kitchen, two cooks, hungry guests.'], ['climb', 'All the Way Up', 'Climb from the first message to the wedding, together.']];
 R.arcade = () => local.game ? `<div class="wrap">${head(GAMES.find(g => g[0] === local.game)[1], GAMES.find(g => g[0] === local.game)[2])}<div class="chips" style="margin-bottom:16px"><button class="chip" data-act="game" data-arg="">All games</button>${GAMES.filter(g => g[0] !== local.game).map(g => `<button class="chip" data-act="game" data-arg="${g[0]}">${g[1]}</button>`).join('')}</div>${G[local.game]()}</div>`
   : `<div class="wrap">${head('The Arcade', 'Every game remembers where you stopped, so you can play live or leave your move for later.')}<div class="g3">${GAMES.map(([k, t, d]) => `<button class="card tile" data-act="game" data-arg="${k}"><h2>${t}</h2><span class="muted">${d}</span></button>`).join('')}</div></div>`;
 const G = {};
@@ -133,10 +128,10 @@ G.four = () => {
 };
 G.sketch = () => {
   const s = get('sk') || { n: 0 }, mine = s.drawer === me;
-  if (!s.drawer || s.solved) return `<div class="card stack">${s.solved ? `<p class="q">${s.solved === 'skip' ? `It was “${esc(s.word)}”` : `Yes, “${esc(s.word)}”!`}</p>` : '<p class="q">Who holds the pencil?</p>'}<div class="row"><button class="btn" data-act="sknew">I will draw</button></div><p class="muted">Best played while you are both here. ${here() ? `${esc(you)} is on the street now.` : `${esc(you)} is away at the moment.`}</p>${s.solved && ink.length ? `<canvas id="pad" data-keep="pad" width="960" height="720"></canvas>` : ''}</div>`;
+  if (!s.drawer || s.solved) return `<div class="card stack">${s.solved ? `<p class="q">${s.solved === 'skip' ? `It was “${esc(s.word)}”` : `Yes, “${esc(s.word)}”!`}</p>` : '<p class="q">Who holds the pencil?</p>'}<div class="row"><button class="btn" data-act="sknew">I will draw</button></div><p class="muted">You and ${esc(you)} draw from separate word lists, so nobody has seen the other’s words. Best played while you are both here. ${here() ? `${esc(you)} is on the street now.` : `${esc(you)} is away at the moment.`}</p>${s.solved && ink.length ? `<canvas id="pad" data-keep="pad" width="960" height="720"></canvas>` : ''}</div>`;
   if (!s.word) return `<div class="card stack">${mine ? `<p class="q">Choose something to draw</p><div class="row">${s.opts.map(w => `<button class="btn" data-act="skword" data-arg="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : `<p class="q">${esc(you)} is choosing a word</p>`}</div>`;
   return `<div class="g2 wide" id="skg"><div class="card stack"><div class="row sp"><h2>${mine ? `Draw “${esc(s.word)}”` : esc(s.word.replace(/[^ ]/g, '_ '))}</h2>${mine ? `<button class="btn s o" data-act="inkclear">Clear</button>` : `<span class="muted">${s.word.replace(/ /g, '').length} letters</span>`}</div><canvas id="pad" class="${mine ? 'can' : ''}" data-keep="pad" width="960" height="720" aria-label="Drawing"></canvas>${mine ? `<div class="row">${['#3d0413', '#d3132f', '#ff8a98', '#f5b83d', '#2f6b45', '#2f62b5'].map((c, i) => `<button class="swatch" style="background:${c}" aria-label="${['Wine', 'Red', 'Pink', 'Yellow', 'Green', 'Blue'][i]}" aria-pressed="${pen === c}" data-act="pen" data-arg="${c}"></button>`).join('')}<button class="chip" aria-pressed="${pen === '#ffffff'}" data-act="pen" data-arg="#ffffff">Eraser</button></div>` : ''}</div>
-<div class="card b stack"><h2>${mine ? 'Their guesses' : 'Your guesses'}</h2><ul class="list">${guesses.slice(-8).map(g => `<li><span>${esc(g)}</span></li>`).join('') || '<li><span>None yet</span></li>'}</ul>${mine ? '' : `<form class="stack" data-form="guess"><label for="gs">What is it?</label><input id="gs" name="x" autocomplete="off" required maxlength="60"><button class="btn">Guess</button></form>`}<button class="link" data-act="skskip">Give up and show the word</button></div></div>`;
+<div class="card b stack"><h2>${mine ? 'Their guesses' : 'Your guesses'}</h2><ul class="list">${guesses.slice(-8).map(g => `<li><span>${esc(g)}</span></li>`).join('') || '<li><span>None yet</span></li>'}</ul>${mine ? '' : `<form class="stack" data-form="guess"><label for="gs">What is it?</label><input id="gs" class="bigin" name="x" autocomplete="off" required maxlength="60"><button class="btn">Guess</button></form>`}<button class="link" data-act="skskip">Give up and show the word</button></div></div>`;
 };
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 G.meld = () => {
@@ -146,22 +141,22 @@ G.meld = () => {
 <div class="card d stack"><h2>The path so far</h2>${prev.length ? `<ul class="stack">${prev.map(p => `<li>${esc(p[0])} and ${esc(p[1])}</li>`).join('')}</ul>` : '<p>Each round, aim for the word in the middle of the last two. You win when you both say the same one.</p>'}</div></div>`;
 };
 function score(g, w) { const r = [...g].map((c, i) => c === w[i] ? 'g' : 'n'), rest = [...w].filter((c, i) => r[i] !== 'g'); [...g].forEach((c, i) => { if (r[i] === 'n') { const k = rest.indexOf(c); if (k >= 0) { r[i] = 'y'; rest.splice(k, 1); } } }); return r; }
-const wgrid = (w, gs, show, n) => `<div class="letters">${Array.from({ length: 6 }, (_, r) => `<div>${[...w].map((_, i) => { const g = gs[r]; return `<span class="lt ${g ? score(g, w)[i] : ''}">${g && show ? esc(g[i]) : ''}</span>`; }).join('')}</div>`).join('')}</div>`;
+const wgrid = (w, gs, show, n) => `<div class="letters">${Array.from({ length: n }, (_, r) => `<div>${[...w].map((_, i) => { const g = gs[r]; return `<span class="lt ${g ? score(g, w)[i] : ''}">${g && show ? esc(g[i]) : ''}</span>`; }).join('')}</div>`).join('')}</div>`;
 G.word = () => {
   const side = (who) => { const s = get('word:' + who); if (!s) return null; const g = get('wg:' + who); return { ...s, gs: g?.n === s.n ? g.g : [] }; };
-  const A = side(me), B = side(you), fin = s => s && (s.gs.includes(s.w) || s.gs.length >= 6);
-  return `<div class="g2"><div class="card stack"><h2>${A ? `${esc(you)} hid this for you` : `${esc(you)} has not hidden a word yet`}</h2>${A ? wgrid(A.w, A.gs, 1) + (fin(A) ? `<p>${A.gs.includes(A.w) ? `Found in ${A.gs.length}.` : `So close. It was “${esc(A.w)}”.`} Now wait for a new one.</p>` : `<form class="row" data-form="wguess"><label for="wgi" style="flex:1">${A.w.length} letters<input id="wgi" name="x" required autocomplete="off" autocapitalize="characters" maxlength="20"></label><button class="btn" style="align-self:end">Try</button></form><p class="muted">Red is right, pink is in the wrong place.</p>`) : '<p>Hide one for them in the meantime.</p>'}</div>
-<div class="card b stack"><h2>${B && !fin(B) ? `${esc(you)} is working on yours` : `Hide a word for ${esc(you)}`}</h2>${B ? wgrid(B.w, B.gs, 1) + `<p>Your word: “${esc(B.w)}”. ${fin(B) ? (B.gs.includes(B.w) ? 'They found it.' : 'It beat them.') : ''}</p>` : ''}${!B || fin(B) ? `<form class="stack" data-form="whide"><label for="whi">3 to 8 letters, any language you share</label><input id="whi" name="x" required autocomplete="off" maxlength="20"><button class="btn">Hide it</button></form>` : ''}</div></div>`;
+  const A = side(me), B = side(you), max = s => s.tries || 6, fin = s => s && (s.gs.includes(s.w) || s.gs.length >= max(s));
+  return `<div class="g2"><div class="card stack"><h2>${A ? `${esc(you)} hid this for you` : `${esc(you)} has not hidden a word yet`}</h2>${A ? wgrid(A.w, A.gs, 1, max(A)) + (fin(A) ? `<p>${A.gs.includes(A.w) ? `Found in ${A.gs.length}.` : `So close. It was “${esc(A.w)}”.`} Now wait for a new one.</p>` : `<form class="stack" data-form="wguess"><label for="wgi">${A.w.length} letters, ${max(A) - A.gs.length} ${max(A) - A.gs.length === 1 ? 'try' : 'tries'} left<input id="wgi" class="bigin" name="x" required autocomplete="off" autocapitalize="characters" maxlength="20"></label><button class="btn">Try this word</button></form><p class="muted">Red is right, pink is in the wrong place.</p>`) : '<p>Hide one for them in the meantime.</p>'}</div>
+<div class="card b stack"><h2>${B && !fin(B) ? `${esc(you)} is working on yours` : `Hide a word for ${esc(you)}`}</h2>${B ? wgrid(B.w, B.gs, 1, max(B)) + `<p>Your word: “${esc(B.w)}”. ${fin(B) ? (B.gs.includes(B.w) ? 'They found it.' : 'It beat them.') : ''}</p>` : ''}${!B || fin(B) ? `<form class="stack" data-form="whide"><label for="whi">3 to 8 letters, any language you share</label><input id="whi" name="x" required autocomplete="off" maxlength="20"><button class="btn">Hide it</button></form>` : ''}</div></div>`;
 };
 G.tt = () => {
   const n = get('tt', 0) % C.thisthat.length, m = get(`a:tt:${n}:${me}`), t = get(`a:tt:${n}:${you}`); let both = 0, same = 0;
   C.thisthat.forEach((_, i) => { const a = get(`a:tt:${i}:${me}`), b = get(`a:tt:${i}:${you}`); if (a != null && b != null) { both++; if (a === b) same++; } });
-  return `<div class="card stack" style="gap:22px"><div class="two">${C.thisthat[n].map((o, i) => `<button class="pick ${m === i ? 'sel' : ''}" aria-pressed="${m === i}" data-act="tt" data-arg="${n}:${i}">${esc(o)}</button>`).join('')}</div><p class="q" style="font-size:26px">${m == null ? (t != null ? `${esc(you)} has chosen. You?` : 'Quick, no thinking') : t == null ? `Waiting for ${esc(you)}` : m === t ? 'Same answer' : `${esc(you)} said ${esc(C.thisthat[n][t])}`}</p><div class="row sp"><button class="btn s o" data-act="ttgo" data-arg="${n + C.thisthat.length - 1}">Previous</button><span class="muted">${n + 1} of ${C.thisthat.length}${both ? `. You agree on ${same} of ${both}` : ''}</span><button class="btn s" data-act="ttgo" data-arg="${n + 1}">Next pair</button></div></div>`;
+  return `<div class="card stack" style="gap:22px">${M.ttCard(n)}<div class="row sp"><button class="btn s o" data-act="ttgo" data-arg="${n + C.thisthat.length - 1}">Previous</button><span class="muted">${n + 1} of ${C.thisthat.length}${both ? `. You agree on ${same} of ${both}` : ''}</span><button class="btn s" data-act="ttgo" data-arg="${M.nextFresh(n, C.thisthat.length, i => 'tt:' + i)}">Next pair</button></div></div>`;
 };
 G.know = () => {
-  const n = get('know', 0), x = people[n % 2], L = C.know.length, p = C.know[(Math.floor(n / 2) + (n % 2) * Math.floor(L / 2)) % L].replaceAll('{x}', x), about = x === me, id = 'know:' + n, m = get(`a:${id}:${me}`), t = get(`a:${id}:${you}`), v = get('kv:' + n);
+  const n = get('know', 0) % M.KN;
   const pts = w => list('kv:').filter(e => e.v === 'yes' && people[(e.id % 2) ^ 1] === w).length;
-  return `<div class="card stack" style="gap:22px"><p class="q">${esc(p)}</p>${duo(id, about ? 'The truth, from you' : `Your guess about ${esc(x)}`)}${m != null && t != null ? (v ? `<p class="q" style="font-size:26px">${v === 'yes' ? 'That counts' : 'Not quite'}</p>` : about ? `<div class="row"><span>Did ${esc(you)} get it?</span><button class="btn s" data-act="judge" data-arg="${n}:yes">Yes</button><button class="btn s o" data-act="judge" data-arg="${n}:no">Not quite</button></div>` : `<p>${esc(x)} decides if that counts.</p>`) : ''}<div class="row sp"><button class="btn s o" ${n ? '' : 'disabled'} data-act="knowgo" data-arg="${n - 1}">Previous</button><span class="muted">${esc(people[0])} ${pts(people[0])}, ${esc(people[1])} ${pts(people[1])}</span><button class="btn s" data-act="knowgo" data-arg="${n + 1}">Next question</button></div></div>`;
+  return `<div class="card stack" style="gap:22px">${M.knowCard(n)}<div class="row sp"><button class="btn s o" ${n ? '' : 'disabled'} data-act="knowgo" data-arg="${n - 1}">Previous</button><span class="muted">${esc(people[0])} ${pts(people[0])}, ${esc(people[1])} ${pts(people[1])}</span><button class="btn s" data-act="knowgo" data-arg="${M.nextFresh(n, M.KN, i => 'know:' + i)}">Next question</button></div></div>`;
 };
 const spun = {};
 G.tod = () => {
@@ -193,7 +188,7 @@ R.station = () => {
 <div class="g2 wide" id="stg"><div class="stack"><div class="dep"><h2>Departures</h2><ul style="margin-top:16px">${up.length ? up.map(d => { const v = d.v, mine = v.ok?.[me], th = v.ok?.[you]; return `<li class="stack" style="gap:12px"><div class="row sp"><h2>${esc(v.what)}</h2><span class="tag">${mine && th ? 'You are both in' : mine ? `Waiting for ${esc(you)}` : 'Waiting for you'}</span></div>${count(v.at)}<p>${esc(when(v.at))} for you${tz ? `<br>${esc(when(v.at, tz))} for ${esc(you)}` : ''}</p>${v.more ? `<p class="muted" style="white-space:pre-wrap">${esc(v.more)}</p>` : ''}
 <ul>${list(`dt:${d.id}:`).sort((a, b) => a.v.at - b.v.at).map(e => `<li class="row" style="border:0;padding:4px 0;flex-wrap:nowrap"><input type="checkbox" id="c${esc(e.id)}" data-chk="${esc(e.k)}" ${e.v.done ? 'checked' : ''}><label for="c${esc(e.id)}" style="flex:1;font-weight:400" class="${e.v.done ? 'done' : ''}">${esc(e.v.x)}</label></li>`).join('')}</ul>
 <form class="row" data-form="todo" data-arg="${esc(d.id)}" style="flex-wrap:nowrap"><input id="td${esc(d.id)}" name="x" aria-label="Add something to prepare" placeholder="Something to prepare" required maxlength="120"><button class="btn o s">Add</button></form>
-<div class="row">${mine ? '' : `<button class="btn" data-act="in" data-arg="${esc(d.id)}">I am in</button>`}<button class="btn o s" data-act="editd" data-arg="${esc(d.id)}">Change it</button><button class="btn o s" data-act="ics" data-arg="${esc(d.id)}">Add to calendar</button><button class="link" data-act="deld" data-arg="${esc(d.id)}">Cancel date</button></div></li>`; }).join('') : `<li>The board is empty. Where to?</li>`}</ul></div>
+<div class="row"><button class="btn w" data-act="dateset" data-arg="${esc(d.id)}">${get('set:' + d.id) ? 'Open this date’s set' : 'Deal a set for this date'}</button>${mine ? '' : `<button class="btn" data-act="in" data-arg="${esc(d.id)}">I am in</button>`}<button class="btn o s" data-act="editd" data-arg="${esc(d.id)}">Change it</button><button class="btn o s" data-act="ics" data-arg="${esc(d.id)}">Add to calendar</button><button class="link" data-act="deld" data-arg="${esc(d.id)}">Cancel date</button></div></li>`; }).join('') : `<li>The board is empty. Where to?</li>`}</ul></div>
 ${past.length ? `<div class="card b stack"><h2>Where we have been</h2><ul class="stack">${past.slice(0, 12).map(d => `<li class="stack" style="gap:8px"><h3>${esc(d.v.what)}</h3><p class="muted">${esc(when(d.v.at))}</p>${people.map(w => get(`mem:${d.id}:${w}`) ? `<div class="ans" style="background:#fff"><b>${esc(w)} remembers</b>${esc(get(`mem:${d.id}:${w}`))}</div>` : '').join('')}${get(`mem:${d.id}:${me}`) ? '' : `<form class="row" data-form="mem" data-arg="${esc(d.id)}" style="flex-wrap:nowrap"><input id="mm${esc(d.id)}" name="x" aria-label="One thing to remember" placeholder="One thing to remember" required maxlength="300"><button class="btn s">Keep</button></form>`}</li>`).join('')}</ul></div>` : ''}</div>
 <div class="stack"><form class="card stack" data-form="date" data-arg="${esc(dr.id || '')}"><h2>${dr.id ? 'Change this date' : 'Plan a date'}</h2><label for="dw${dr.key || ''}">What are we doing?<input id="dw${dr.key || ''}" name="what" required maxlength="100" value="${esc(dr.what)}"></label><label for="da${dr.key || ''}">When, in your time<input id="da${dr.key || ''}" name="at" type="datetime-local" required value="${dr.at ? lv(dr.at) : ''}"></label><p class="muted" id="tzp" hidden></p><label for="dm${dr.key || ''}">Dress code, menu, who brings what<textarea id="dm${dr.key || ''}" name="more" maxlength="800">${esc(dr.more)}</textarea></label><div class="row"><button class="btn">${dr.id ? 'Save the change' : `Invite ${esc(you)}`}</button>${dr.key ? '<button type="button" class="link" data-act="nodraft">Clear</button>' : ''}</div></form>
 <div class="card d stack"><h2>Until we are on the same street</h2>${visit && visit > Date.now() ? count(visit) + `<p class="muted">${esc(when(visit))} for you</p>` : `<p>${visit ? 'That day has come. Set the next one when you know it.' : 'Add the next time you will see each other in person.'}</p>`}<form class="row" data-form="visit" style="flex-wrap:nowrap"><input id="vis" name="x" type="datetime-local" aria-label="Date of your next visit" required value="${visit ? lv(visit) : ''}"><button class="btn w s">Set</button></form></div>
@@ -244,13 +239,6 @@ function shoot(at, run) {
 const curtain = () => { booth.stream?.getTracks().forEach(t => t.stop()); booth.stream = null; clearInterval(booth.tm); };
 
 /* ---------- florist and post ---------- */
-R.florist = () => {
-  const b = local.stems ||= [], all = list('bq:').sort(byNew);
-  return `<div class="wrap">${head('The Florist', `Choose up to nine stems. Each one says something. ${esc(you)} finds the bouquet on their doorstep.`)}
-<div class="g2"><div class="card stack"><div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr))">${Object.entries(C.flowers).map(([k, f]) => `<button class="stem" data-act="stem" data-arg="${k}"><svg viewBox="-32 -42 64 74" aria-hidden="true">${bloom(k, 0, 0, 1.2)}</svg>${f.n}<small>${f.m}</small></button>`).join('')}</div><form class="stack" data-form="bouquet"><label for="bqn">The little card<textarea id="bqn" name="x" maxlength="400" style="min-height:76px"></textarea></label><div class="row"><button class="btn" ${b.length ? '' : 'disabled'}>Leave it at ${esc(you)}’s door</button>${b.length ? '<button type="button" class="link" data-act="unstem">Take one out</button>' : ''}</div></form></div>
-<div class="card b">${bouquet(b)}<p style="text-align:center;margin:auto" class="muted">${b.length ? `${b.length} of 9 stems` : 'Tap a flower to begin'}</p></div></div>
-${all.length ? `<h2 style="margin:36px 0 16px">Flowers so far</h2><div class="g3">${all.slice(0, 9).map(e => `<div class="card">${bouquet(e.v.stems || [])}<p class="paper" style="font-size:18px">${esc(e.v.note)}</p><p class="sig">${esc(e.by)}</p></div>`).join('')}</div>` : ''}</div>`;
-};
 const ready = l => l.kind !== 'date' || l.at <= Date.now();
 R.post = () => {
   const L = list('l:').sort(byNew), inb = L.filter(e => e.v.to === me), out = L.filter(e => e.v.to !== me), k = local.lk || 'now';
@@ -286,10 +274,10 @@ const A = {
   wopen(i) { const v = get(`w:${you}:${i}`); if (!v) return; dialog(`<div class="stack"><h2>${esc(C.windows[i])}</h2><p class="paper">${esc(v)}</p><p class="sig">${esc(you)}</p></div>`); if (!get(`wo:${you}:${i}`)) { put(`wo:${you}:${i}`, 1); hearts(9); } },
   deck: d => put('cafe', { d, i: 0 }), card: i => put('cafe', { d: get('cafe')?.d || 'us', i: +i }),
   jump(id) { const [d, i] = id.split(':'); put('cafe', { d, i: d === 'c' ? list('cq:').sort((a, b) => a.t - b.t).findIndex(e => e.id === i) : +i }); scrollTo(0, 0); },
-  game: g => { local.game = g || null; paint(); scrollTo(0, 0); },
+  game: g => { local.game = g || null; scrollTo(0, 0); paint(); beat(); },
   drop(c) { const s = get('four') || { m: [], first: 0 }, st = four(s.m, s.first), mi = people.indexOf(me); c = +c; if (st.win || st.g[c] >= 0) return; if ((s.first + s.m.length) % 2 !== mi) return toast(`It is ${you}’s move.`); const m = [...s.m, c]; put('four', { ...s, m }); if (four(m, s.first).win) { put('fs:' + me, get('fs:' + me, 0) + 1); hearts(); } },
   four0: () => put('four', { m: [], first: 1 - (get('four')?.first || 0) }),
-  sknew() { const o = [...C.sketch].sort(() => Math.random() - .5).slice(0, 3); put('sk', { n: Date.now(), drawer: me, opts: o }); },
+  sknew() { const o = M.words(); put('sk', { n: Date.now(), drawer: me, opts: o }); },
   skword: w => put('sk', { ...get('sk'), word: w }), skskip: () => put('sk', { ...get('sk'), solved: 'skip' }),
   pen: c => { pen = c; paint(); }, inkclear: () => { ink = []; redraw(); S.live('inkall', { n: get('sk')?.n, ink }); },
   meldnext(r) { const s = get('meld') || { g: 0, r: 0 }; if (s.r < +r) put('meld', { ...s, r: +r }); }, meld0: () => put('meld', { g: Date.now(), r: 0 }),
@@ -335,18 +323,20 @@ const F = {
   wsave: (d, i) => { put(`w:${me}:${i}`, d.x.trim() || null); if (d.x.trim()) put(`wo:${me}:${i}`, null); A.close(); },
   guess(d) { const s = get('sk'), g = d.x.trim(); guesses.push(g); S.live('guess', { g }); if (norm(g) === norm(s.word)) { put('sk', { ...s, solved: me }); hearts(); } else paint(); },
   meld: (d, id) => { put(`a:${id}:${me}`, d.x.trim()); if (norm(get(`a:${id}:${you}`, '')) === norm(d.x)) hearts(); },
-  whide(d) { const w = norm(d.x).toUpperCase(); if ([...w].length < 3 || [...w].length > 8 || /\d/.test(w)) { toast('Use one word of 3 to 8 letters.'); return false; } put('word:' + you, { w, n: Date.now() }); },
-  wguess(d) { const s = get('word:' + me), w = norm(d.x).toUpperCase(), o = get('wg:' + me), g = o?.n === s.n ? o.g : []; if (w.length !== s.w.length) { toast(`It has ${s.w.length} letters.`); return false; } if (g.length >= 6) return; put('wg:' + me, { n: s.n, g: [...g, w] }); if (w === s.w) hearts(); },
+  whide(d) { const w = norm(d.x).toUpperCase(); if ([...w].length < 3 || [...w].length > 8 || /\d/.test(w)) { toast('Use one word of 3 to 8 letters.'); return false; } put('word:' + you, { w, n: Date.now(), tries: 8 }); },
+  wguess(d) { const s = get('word:' + me), w = norm(d.x).toUpperCase(), o = get('wg:' + me), g = o?.n === s.n ? o.g : []; if (w.length !== s.w.length) { toast(`It has ${s.w.length} letters.`); return false; } if (g.length >= (s.tries || 6)) return; put('wg:' + me, { n: s.n, g: [...g, w] }); if (w === s.w) hearts(); },
   idea: d => { const id = uid(); put('ci:' + id, { t: d.t.trim(), d: d.d.trim(), v: d.v }); put(`like:${me}:c${id}`, 1); toast(`In the pile. ${you} will come across it.`); },
   date(d, id) { const at = new Date(d.at).getTime(); if (!at) return false; put('d:' + (id || uid()), { what: d.what.trim(), at, more: d.more.trim(), ok: { [me]: 1 } }); local.draft = null; toast(id ? 'Changed. They need to say yes to the new plan.' : 'On the board.'); },
   todo: (d, id) => { const n = uid(); put(`dt:${id}:${n}`, { x: d.x.trim(), at: Date.now() }); }, mem: (d, id) => put(`mem:${id}:${me}`, d.x.trim()), visit: d => { put('visit', new Date(d.x).getTime()); }, bucket: d => put('bl:' + uid(), { x: d.x.trim() }),
   film: d => put('wl:' + uid(), { title: d.title.trim(), link: safeUrl(d.link) }), say(d) { const m = { who: me, x: d.x.trim() }; says.push(m); S.live('say', m); paint(); if (!here()) toast(`${you} is away, so they will not see this one.`); },
-  bouquet(d) { put('bq:' + uid(), { to: you, stems: local.stems, note: d.x.trim() }); local.stems = []; hearts(); toast(`Left at ${you}’s door.`); },
   letter(d) { const k = local.lk || 'now'; put('l:' + uid(), { to: you, kind: k, body: d.body, when: d.when, at: d.at ? new Date(d.at).getTime() : undefined, sent: Date.now() }); local.lk = 'now'; toast('Sealed and in the post.'); },
   settings(d) { if (d.start !== (get('start') || '')) put('start', d.start || null); if (d.call !== (get('call') || '')) put('call', safeUrl(d.call) || null); put('p:' + me, { ...get('p:' + me), city: d.city.trim() }); A.close(); toast('Saved for both of you.'); },
   enter(d) { let c = code; if (local.key) { c = S.cleanCode((d.key || '').split('join=').pop()); if (!c) { toast('That key does not look complete. Paste the whole link.'); return false; } } if (!local.as) { toast('Tell us who you are first.'); return false; } me = local.as; you = people.find(p => p !== me); const fresh = !c; code = c || S.newCode(); S.store.set('me', me); S.store.set('code', code); history.replaceState(null, '', location.pathname + location.search + '#/home'); start(); if (fresh) A.settings(); }
 };
 
+const ctx = { S, get, put, list, esc, pick, rnd, uid, paint: () => paint(), toast, dialog, hearts, floatUp, head, duo, qText, go, when, local, people, $, bloom, bouquet, waitingQ, me: () => me, you: () => you, room: () => room, act: (n, a) => A[n](a), partnerIn: g => here() && partner.room === 'arcade' && partner.game === g };
+const M = More(ctx), P = Play(ctx);
+Object.assign(R, M.R); Object.assign(G, M.G, P.G); Object.assign(A, M.A, P.A, { goin: () => { const d = nearDoor(); if (d) go(d); }, emote: e => { emote(0, e); S.live('emote', { who: me, e }); } }); Object.assign(F, M.F);
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) A[b.dataset.act](b.dataset.arg, b); });
 document.addEventListener('submit', e => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); if (F[f.dataset.form](Object.fromEntries(new FormData(f)), f.dataset.arg) !== false) f.isConnected && f.reset(); });
 document.addEventListener('change', e => { const k = e.target.dataset.chk; if (k) put(k, { ...get(k), done: e.target.checked }); });
@@ -379,10 +369,40 @@ function tick() {
   const sv = $('#saved'); if (sv) { const m = { yes: 'Everything is saved online.', wait: 'Saved on this device, still going online.', none: 'Saved on your devices.' }[S.saved()]; if (sv.textContent !== m) sv.textContent = m; }
   holdUI();
 }
-function place() {
-  const x = r => Street.doors[r === 'home31' ? 'home' : r] ?? 800;
-  people.forEach((p, i) => { const el = $('#w' + i); if (!el) return; const away = p !== me && !here(); el.style.transform = `translate(${x(p === me || away ? 'home' : partner.room) + (i ? 48 : -48)}px,672px)`; el.classList.toggle('away', away); });
+// Walking. Your own spot is kept on this device; the other side follows live.
+const W = { x: S.store.get('x', people.indexOf(me) ? 760 : 840), dir: 1, go: 0, to: null }; let walkT = 0, stopT, metAt = 0, wraf, wSent = 0;
+function place(live) {
+  const D = Street.doors;
+  people.forEach((p, i) => {
+    const el = $('#w' + i); if (!el) return; const mine = p === me, away = !mine && !here(), home = !away && (mine || partner.room === 'home');
+    const x = mine ? W.x : home ? partner.x ?? 850 : away ? 850 : (D[partner.room] ?? 800) + 34, dir = mine ? W.dir : partner.dir || -1, moving = mine ? !!W.go : home && live === true;
+    if (!el._p) { el._p = 1; el.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); }
+    el.style.transform = `translate(${x}px,672px)`; el.classList.toggle('away', away); el.classList.toggle('live', mine || home); el.classList.toggle('walking', moving); $('.flip', el).style.transform = `scaleX(${dir < 0 ? -1 : 1})`;
+  });
+  const n = M.unread(), mb = $('#mbx'); if (mb) { mb.classList.toggle('full', n > 0); $('text', mb).textContent = n > 9 ? '9+' : n; }
+  const g = $('#goin'), d = nearDoor(); if (g) { g.disabled = !d; const t = d ? `Go in: ${TITLES[d]}` : 'Walk to a door'; if (g.textContent !== t) g.textContent = t; }
 }
+const nearDoor = () => { const [k, x] = Object.entries(Street.doors).sort((a, b) => Math.abs(a[1] - W.x) - Math.abs(b[1] - W.x))[0]; return Math.abs(x - W.x) < 55 ? k : null; };
+const EMOTES = ['👋', '💋', '💃', '😂', '🥺', '🌹'];
+const walkbar = () => `<div class="walkbar" data-keep="walkbar"><button data-w="-1" aria-label="Walk left">◀</button><button data-w="1" aria-label="Walk right">▶</button><button class="btn w s" id="goin" data-act="goin">Walk to a door</button><span class="ems">${EMOTES.map(e => `<button data-act="emote" data-arg="${e}" aria-label="Show ${e}">${e}</button>`).join('')}</span></div>`;
+function follow(jump) { const sc = $('.scene'), sv = sc && $('svg', sc); if (!sv) return; const w = sv.clientWidth || sv.getBoundingClientRect().width, want = W.x / 2100 * w - sc.clientWidth / 2; sc.scrollLeft = jump ? want : sc.scrollLeft + (want - sc.scrollLeft) * .12; }
+function meet() { if (room === 'home' && here() && partner.room === 'home' && partner.x != null && Math.abs(partner.x - W.x) < 64 && Date.now() - metAt > 20000) { metAt = Date.now(); hearts(7); } }
+let wl = 0;
+function stride(t) {
+  const dt = Math.min(.05, (t - wl) / 1000); wl = t; if (room !== 'home' || !$('#w0')) { W.go = 0; W.to = null; wraf = null; return; }
+  let v = W.key || 0; if (W.to != null) { v = Math.abs(W.to - W.x) < 5 ? 0 : Math.sign(W.to - W.x); if (!v) W.to = null; } const was = W.go; W.go = v;
+  if (v) { W.dir = v; W.x = Math.max(40, Math.min(2060, W.x + v * 270 * dt)); follow(); meet(); }
+  if ((v && t - wSent > 100) || (was && !v)) { wSent = t; S.live('walk', { who: me, x: Math.round(W.x), d: W.dir }, true); }
+  place(); if (v) wraf = requestAnimationFrame(stride); else { wraf = null; S.store.set('x', Math.round(W.x)); }
+}
+const walk = () => { if (!wraf) { wl = performance.now(); wraf = requestAnimationFrame(stride); } };
+function emote(i, e) { const el = $('#w' + people.indexOf(i ? you : me) + ' .em'); if (!el) return; $('text', el).textContent = e; el.classList.remove('on'); void el.getBoundingClientRect(); el.classList.add('on'); if (e === '💋' && partner.room === 'home' && here() && Math.abs((partner.x ?? 9999) - W.x) < 110) hearts(8); }
+const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || $('#dlg').open;
+addEventListener('keydown', e => { if (room !== 'home' || typing() || e.metaKey || e.ctrlKey || e.altKey || !$('#w0')) return; const v = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (v) { e.preventDefault(); W.key = v; W.to = null; walk(); } else if (e.key === 'ArrowUp' && nearDoor() && scrollY < 200) { e.preventDefault(); W.key = 0; go(nearDoor()); } });
+addEventListener('keyup', e => { if ((e.key === 'ArrowLeft' && W.key === -1) || (e.key === 'ArrowRight' && W.key === 1)) W.key = 0; });
+addEventListener('blur', () => W.key = 0);
+document.addEventListener('pointerdown', e => { const b = e.target.closest?.('[data-w]'); if (!b) return; e.preventDefault(); W.key = +b.dataset.w; W.to = null; walk(); const off = () => { W.key = 0; removeEventListener('pointerup', off); removeEventListener('pointercancel', off); }; addEventListener('pointerup', off); addEventListener('pointercancel', off); });
+document.addEventListener('click', e => { const sv = e.target.closest?.('.scene svg'); if (!sv || e.target.closest('.bld')) return; const m = sv.getScreenCTM(); W.to = Math.max(40, Math.min(2060, (e.clientX - m.e) / m.a)); walk(); });
 let raf;
 const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); };
 function render() {
@@ -392,17 +412,19 @@ function render() {
   $$('input,textarea,select', el).forEach(i => { if (i.id && i.type !== 'checkbox' && (i.tagName === 'SELECT' || i.value !== i.defaultValue)) vals[i.id] = i.value; });
   const keep = {}; $$('[data-keep]', el).forEach(k => keep[k.dataset.keep] = [k, k.scrollLeft]);
   const chips = $$('.chips', el).map(c => c.scrollLeft);
+  const opened = $$('details[open]', el).map(d => d.id);
   const box = document.createElement('template'); box.innerHTML = R[room](); // inert, so kept nodes replace unused copies
   $$('[data-keep]', box.content).forEach(n => { const k = keep[n.dataset.keep]; if (k) n.replaceWith(k[0]); });
   el.replaceChildren(box.content);
   Object.values(keep).forEach(([k, s]) => { if (k.isConnected && s) k.scrollLeft = s; });
   if (local.painted === room) $$('.chips', el).forEach((c, i) => { if (chips[i]) c.scrollLeft = chips[i]; });
+  opened.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
   for (const id in vals) { const i = document.getElementById(id); if (i && el.contains(i)) i.value = vals[id]; }
   if (fid && act !== document.activeElement) { const f = document.getElementById(fid); if (f && el.contains(f)) { f.focus({ preventScroll: true }); if (sel?.[0] != null) try { f.setSelectionRange(...sel); } catch {} } }
-  const sc = $('.scene', el); if (sc && !sc._b) { sc._b = 1; sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) * .42; }
+  const sc = $('.scene', el); if (sc && !sc._b) { sc._b = 1; follow(true); }
   const cam = $('#cam'); if (cam && booth.stream) { if (cam.srcObject !== booth.stream) cam.srcObject = booth.stream; cam.play?.().catch(() => {}); }
   local.painted = room;
-  bindHold(); bindPad(); strip(); place(); tick();
+  bindHold(); bindPad(); strip(); place(); tick(); P.bind();
 }
 const TITLES = Object.fromEntries(DIR.map(d => [d[0], d[1]]));
 function route() {
@@ -415,16 +437,17 @@ function route() {
   room = r; document.title = r === 'home' ? 'Meet Me on 31st Street' : `${TITLES[r]} on 31st Street`;
   $('#view').className = r === 'home' ? '' : 'room'; paint(); beat();
 }
-const beat = () => me && code && S.live('here', { who: me, room });
+const beat = () => me && code && S.live('here', { who: me, room, game: room === 'arcade' ? local.game : null, x: Math.round(W.x) });
 
 function gate() {
   if (local.inv) code = local.inv;
   $('#app').innerHTML = `<main class="gate"><div class="pic">${Street.svg(people.map(esc), Array(31).fill(1))}</div><form class="in stack" data-form="enter" style="gap:22px"><h1>Meet me on 31st Street</h1><p>A private street for ${esc(people[0])} and ${esc(people[1])}. Games, questions, letters and dates, from wherever you each are tonight.</p><div class="stack"><b>${local.inv ? 'You have the key. Who is it?' : 'Who is it?'}</b><div class="two">${people.map(p => `<button type="button" class="btn ${local.as === p ? 'w' : 'o'}" aria-pressed="${local.as === p}" data-act="as" data-arg="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>${local.key && !local.inv ? `<label for="gk">Paste the private link<input id="gk" name="key" required autocomplete="off"></label>` : ''}<div class="row"><button class="btn w">${local.inv || local.key ? 'Come in' : 'Open our street'}</button>${local.inv ? '' : `<button type="button" class="link" data-act="haskey">${local.key ? 'I am the first one here' : 'I was sent a private link'}</button>`}</div>${local.inv || local.key ? '' : `<p style="font-size:15px;color:#ffe3e0">Only the first of you does this. You then get a private link to send to the other.</p>`}</form></main>`;
-  people.forEach((_, i) => { const el = $('#w' + i); el.style.transform = `translate(${i ? 845 : 755}px,672px)`; });
+  people.forEach((_, i) => { const el = $('#w' + i); el.style.transform = `translate(${i ? 845 : 755}px,672px)`; if (i) $('.flip', el).style.transform = 'scaleX(-1)'; });
 }
 
 /* ---------- live ---------- */
-const NEWS = [[/^bq:/, e => e.v?.to === me && [`${you} left flowers at your door.`, 'florist']], [/^l:/, e => e.v?.to === me && [`A letter from ${you} just arrived.`, 'post']], [/^d:/, e => e.v && (e.v.ok?.[me] ? e.v.ok?.[you] && [`You are both in for ${e.v.what}.`, 'station'] : [`${you} has a plan: ${e.v.what}.`, 'station'])], [/^w:/, e => e.v && [`${you} lit a window for you.`, 'home31']], [/^like:/, (e, k) => e.v === 1 && get(k.replace(`like:${you}`, `like:${me}`)) === 1 && ['It is a match. You both want this one.', 'bureau']], [/^four$/, e => e.v?.m?.length && [`${you} made a move in Four Hearts.`, 'arcade', 'four']], [/^word:/, () => [`${you} hid a word for you.`, 'arcade', 'word']], [/^film$/, e => e.v && [`${you} is at the cinema: ${e.v.title}.`, 'cinema']], [/^cq:/, () => [`${you} wrote a new question.`, 'cafe']]];
+const NEWS = [[/^bq:/, e => e.v?.to === me && [e.v.pot ? `${you} sent you a plant.` : `${you} sent you flowers.`, 'mailbox']], [/^l:/, e => e.v?.to === me && [`A letter from ${you} just arrived.`, 'mailbox']], [/^d:/, e => e.v && (e.v.ok?.[me] ? e.v.ok?.[you] && [`You are both in for ${e.v.what}.`, 'station'] : [`${you} has a plan: ${e.v.what}.`, 'station'])], [/^w:/, e => e.v && [`${you} lit a window for you.`, 'mailbox']], [/^like:/, (e, k) => e.v === 1 && get(k.replace(`like:${you}`, `like:${me}`)) === 1 && ['It is a match. You both want this one.', 'bureau']], [/^four$/, e => e.v?.m?.length && [`${you} made a move in Four Hearts.`, 'arcade', 'four']], [/^word:/, () => [`${you} hid a word for you.`, 'arcade', 'word']], [/^film$/, e => e.v && [`${you} is at the cinema: ${e.v.title}.`, 'cinema']], [/^cq:/, () => [`${you} wrote a new question.`, 'cafe']]];
+NEWS.push(...M.NEWS);
 function onChange(k, e, remote) {
   if (k === 'sk' && e.v && e.v.n !== inkN) { inkN = e.v.n; ink = []; guesses = []; redraw(); }
   if (k === 'tod' && remote && e.v && !e.v.text && Date.now() - e.t < 8000) spun[e.v.n] ||= Date.now();
@@ -433,9 +456,12 @@ function onChange(k, e, remote) {
   paint();
 }
 function onLive(type, d) {
-  if (type === 'here' && d.who === you) { const was = here(), moved = partner.room !== d.room; partner = { seen: Date.now(), room: d.room }; if (!was) { toast(`${you} is on the street.`); beat(); } if (!was || moved) { place(); tick(); if (room === 'booth' || local.game === 'sketch') paint(); } }
-  if (type === 'bye' && d.who === you) { partner.seen = 0; theyHold = 0; tick(); }
+  if (type === 'here' && d.who === you) { const was = here(), moved = partner.room !== d.room || partner.game !== d.game; partner = { seen: Date.now(), room: d.room, game: d.game, x: walkT && Date.now() - walkT < 2500 ? partner.x : d.x ?? partner.x }; if (!was) { toast(`${you} is on the street.`); beat(); } if (!was || moved) { place(); tick(); if (room === 'booth' || local.game === 'sketch' || local.game === 'kitchen' || local.game === 'climb') paint(); } }
+  if (type === 'bye' && d.who === you) { partner.seen = 0; partner.game = null; theyHold = 0; tick(); }
   if (type === 'come' && d.who === you) toast(`${you} is asking you over to ${TITLES[d.room] || 'the street'}.`, ['Join', () => { if (d.game && G[d.game]) { if (room === 'arcade') return A.game(d.game); local.nextGame = d.game; } go(R[d.room] ? d.room : 'home'); }]);
+  if (type === 'walk' && d.who === you) { partner.x = d.x; partner.dir = d.d; partner.seen = Date.now(); partner.room = 'home'; walkT = Date.now(); place(true); clearTimeout(stopT); stopT = setTimeout(place, 260); meet(); }
+  if (type === 'emote' && d.who === you) emote(1, d.e);
+  P.live(type, d);
   if (type === 'react') floatUp(esc(String(d.e).slice(0, 8)), 3);
   if (type === 'hold') { theyHold = d.on ? Date.now() : 0; holdUI(); }
   if (type === 'say') { says.push({ who: you, x: d.x }); room === 'cinema' ? paint() : toast(`${you}: ${d.x}`); }

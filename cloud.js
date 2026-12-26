@@ -14,7 +14,7 @@ window.Cloud = {
     };
     let since = null, wait = 2000, timer, putT, busy = false, pulling = false, again = false, ch;
     const c = {
-      connected: false,
+      connected: false, joined: false,
       on(e, f) { (h[e] ||= []).push(f); return c; },
       subscribe(_, __, cb) { cb(null); },
       pending: () => q.size,
@@ -54,7 +54,7 @@ window.Cloud = {
       let joined = false;
       const chan = ch; ch = null;
       chan.on('broadcast', { event: 'm' }, ({ payload: m }) => { if (typeof m?.p === 'string' && typeof m.b === 'string') try { emit('message', m.p, raw(m.b)); } catch {} })
-        .subscribe(s => { joined = s === 'SUBSCRIBED'; ch = joined ? chan : null; if (joined) { emit('live'); pull(); } });
+        .subscribe(s => { joined = s === 'SUBSCRIBED'; ch = joined ? chan : null; c.joined = joined; if (joined) { emit('live'); pull(); } });
     } catch {}
     return c;
   }

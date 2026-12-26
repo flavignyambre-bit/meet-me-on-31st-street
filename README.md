@@ -30,7 +30,11 @@ The foot of every page then says "Everything is saved online". Supabase pauses f
 ## Make it yours
 
 - `config.js`: names, database and relays
-- `content.js`: questions, dares, date ideas, window prompts. Add new lines at the end of a list so saved answers stay with their question.
+- `content.js` and `bank.js`: questions, this or that, dares, date ideas, drawing words, window prompts. `bank.js` is the big one. Add new lines at the end of a list so saved answers stay with their question.
+- `garden.js`: flowers, plants and pots
+- `decor.js`: furniture, styles and colours for Maison 31
+- `more.js`: date sets, mailbox, florist, Maison 31, Pairs and La Marmotte
+- `play.js`: Dinner Rush and All the Way Up
 - `style.css`: colours are at the top
 
 To try it on your computer, run `python3 -m http.server` in this folder and open http://localhost:8000.
